@@ -366,7 +366,8 @@ push_new_labels <- function(hdr, submission_records, chunksize) {
 #' @param blank_status A boolean value indicating whether to mark as blank (TRUE) or unblank (FALSE).
 #' @param segment_record_ids A numeric vector of segment record IDs to update.
 #' @param chunksize An integer specifying how many segment record IDs to send per request.
-#'   Defaults to 50. Raise it if requests finish quickly; lower it if they time out.
+#'   Defaults to 2000. Lower it if requests time out (HTTP 504); raise it if you
+#'   hit rate limits (HTTP 429) from too many small requests.
 #'
 #' @return A list containing the API response message from the last chunk submitted.
 #'
@@ -381,7 +382,7 @@ push_new_labels <- function(hdr, submission_records, chunksize) {
 #' @author
 #' Adam Varley
 #' @export
-set_segment_blank_status <- function(hdr, blank_status, segment_record_ids, chunksize = 50) {
+set_segment_blank_status <- function(hdr, blank_status, segment_record_ids, chunksize = 2000) {
   status_str <- tolower(as.character(blank_status))
   segment_record_ids <- unname(as.numeric(segment_record_ids))
   n <- length(segment_record_ids)
@@ -418,7 +419,8 @@ set_segment_blank_status <- function(hdr, blank_status, segment_record_ids, chun
       httr2::req_method("PUT") %>%
       httr2::req_body_json(data = as.list(ids)) %>%
       httr2::req_retry(
-        max_tries = 4,
+        max_tries = 8,
+        backoff = ~ min(60, 2 ^ .x),
         is_transient = function(resp) httr2::resp_status(resp) %in% c(429, 500, 502, 503)
       ) %>%
       # 504 means this chunk is too big for the gateway. Handle it below by
