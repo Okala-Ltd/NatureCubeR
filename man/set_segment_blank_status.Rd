@@ -4,7 +4,12 @@
 \alias{set_segment_blank_status}
 \title{Set blank status for segment labels}
 \usage{
-set_segment_blank_status(hdr, blank_status, segment_record_ids, chunksize = 50)
+set_segment_blank_status(
+  hdr,
+  blank_status,
+  segment_record_ids,
+  chunksize = 2000
+)
 }
 \arguments{
 \item{hdr}{A base URL provided and valid API key returned by the function \link{auth_headers}.}
@@ -14,7 +19,8 @@ set_segment_blank_status(hdr, blank_status, segment_record_ids, chunksize = 50)
 \item{segment_record_ids}{A numeric vector of segment record IDs to update.}
 
 \item{chunksize}{An integer specifying how many segment record IDs to send per request.
-Defaults to 50. Raise it if requests finish quickly; lower it if they time out.}
+Defaults to 2000. Lower it if requests time out (HTTP 504); raise it if you
+hit rate limits (HTTP 429) from too many small requests.}
 }
 \value{
 A list containing the API response message from the last chunk submitted.
